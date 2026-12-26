@@ -1,0 +1,9 @@
+[
+  {
+    "modid": "farmhelper",
+    "name": "Farm Helper",
+    "description": "Yaw/pitch HUD and farming helpers",
+    "version": "${version}",
+    "mcversion": "${mcversion}"
+  }
+]
