@@ -36,6 +36,7 @@ public class FarmHelper {
     private BlockPos lastCrop;
     private int crops = 0, activeTicks = 0, idleTicks = 100;
     private double speed = 0;
+    private final java.util.List<String> lines = new java.util.ArrayList<String>();
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
@@ -133,43 +134,48 @@ public class FarmHelper {
             idleTicks++;
             activeTicks++;
         }
+
+        lines.clear();
+        if (hud) buildLines();
+    }
+
+    // Called 20 times a second, so strings are not rebuilt on every frame
+    private void buildLines() {
+        float yaw = MathHelper.wrapAngleTo180_float(mc.thePlayer.rotationYaw);
+        float pitch = mc.thePlayer.rotationPitch;
+        lines.add(String.format("\u00a7eYaw: \u00a7f%.2f  \u00a7ePitch: \u00a7f%.2f", yaw, pitch));
+
+        if (hasTarget) {
+            float dYaw = MathHelper.wrapAngleTo180_float(targetYaw - yaw);
+            float dPitch = targetPitch - pitch;
+            boolean ok = Math.abs(dYaw) < 0.3F && Math.abs(dPitch) < 0.3F;
+            lines.add((ok ? "\u00a7aAngle OK " : "\u00a7cAngle galat ")
+                    + String.format("(move yaw %+.2f, pitch %+.2f)", dYaw, dPitch));
+        }
+
+        lines.add(String.format("\u00a7eXYZ: \u00a7f%.1f / %.1f / %.1f",
+                mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ));
+        lines.add(String.format("\u00a7eSpeed: \u00a7f%.2f blocks/s", speed));
+
+        double seconds = activeTicks / 20.0;
+        double perSecond = seconds > 0 ? crops / seconds : 0;
+        lines.add(String.format("\u00a7eCrops: \u00a7f%d  (%.1f/s)", crops, perSecond));
+
+        int s = (int) seconds;
+        lines.add(String.format("\u00a7eFarm time: \u00a7f%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60));
+
+        if (locked) lines.add("\u00a7c\u00a7lMOUSE LOCKED");
     }
 
     @SubscribeEvent
     public void onRender(RenderGameOverlayEvent.Text event) {
         if (!hud || mc.thePlayer == null || mc.gameSettings.showDebugInfo) return;
 
-        float yaw = MathHelper.wrapAngleTo180_float(mc.thePlayer.rotationYaw);
-        float pitch = mc.thePlayer.rotationPitch;
         int y = hudY;
-
-        y = line(String.format("\u00a7eYaw: \u00a7f%.2f  \u00a7ePitch: \u00a7f%.2f", yaw, pitch), y);
-
-        if (hasTarget) {
-            float dYaw = MathHelper.wrapAngleTo180_float(targetYaw - yaw);
-            float dPitch = targetPitch - pitch;
-            boolean ok = Math.abs(dYaw) < 0.3F && Math.abs(dPitch) < 0.3F;
-            y = line((ok ? "\u00a7aAngle OK " : "\u00a7cAngle galat ")
-                    + String.format("(move yaw %+.2f, pitch %+.2f)", dYaw, dPitch), y);
+        for (int i = 0; i < lines.size(); i++) {
+            mc.fontRendererObj.drawStringWithShadow(lines.get(i), hudX, y, 0xFFFFFF);
+            y += 10;
         }
-
-        y = line(String.format("\u00a7eXYZ: \u00a7f%.1f / %.1f / %.1f",
-                mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ), y);
-        y = line(String.format("\u00a7eSpeed: \u00a7f%.2f blocks/s", speed), y);
-
-        double seconds = activeTicks / 20.0;
-        double perSecond = seconds > 0 ? crops / seconds : 0;
-        y = line(String.format("\u00a7eCrops: \u00a7f%d  (%.1f/s)", crops, perSecond), y);
-
-        int s = (int) seconds;
-        y = line(String.format("\u00a7eFarm time: \u00a7f%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60), y);
-
-        if (locked) line("\u00a7c\u00a7lMOUSE LOCKED", y);
-    }
-
-    private int line(String text, int y) {
-        mc.fontRendererObj.drawStringWithShadow(text, hudX, y, 0xFFFFFF);
-        return y + 10;
     }
 
     private class FhCommand extends CommandBase {
