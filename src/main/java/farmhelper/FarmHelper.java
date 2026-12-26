@@ -19,13 +19,14 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid = "farmhelper", name = "Farm Helper", version = "1.0.2", clientSideOnly = true)
+@Mod(modid = "farmhelper", name = "Farm Helper", version = "1.0.3", clientSideOnly = true)
 public class FarmHelper {
     private final Minecraft mc = Minecraft.getMinecraft();
     private final KeyBinding lockKey = new KeyBinding("Mouse Lock", Keyboard.KEY_L, "Farm Helper");
+    private final KeyBinding hudKey = new KeyBinding("Toggle HUD", Keyboard.KEY_H, "Farm Helper");
 
     private Configuration config;
-    private boolean locked = false;
+    private boolean locked = false, hud = true;
     private float oldSensitivity = 0.5F;
     private int hudX = 5, hudY = 5;
     private String angleText = "", speedText = "";
@@ -36,8 +37,10 @@ public class FarmHelper {
         config.load();
         hudX = config.get("hud", "x", 5).getInt();
         hudY = config.get("hud", "y", 5).getInt();
+        hud = config.get("hud", "enabled", true).getBoolean();
 
         ClientRegistry.registerKeyBinding(lockKey);
+        ClientRegistry.registerKeyBinding(hudKey);
         ClientCommandHandler.instance.registerCommand(new FhCommand());
         MinecraftForge.EVENT_BUS.register(this);
     }
@@ -66,6 +69,11 @@ public class FarmHelper {
             setLock(!locked);
             say(locked ? "Mouse LOCKED" : "Mouse unlocked");
         }
+        if (hudKey.isPressed()) {
+            hud = !hud;
+            config.get("hud", "enabled", true).set(hud);
+            config.save();
+        }
     }
 
     @SubscribeEvent
@@ -88,7 +96,7 @@ public class FarmHelper {
 
     @SubscribeEvent
     public void onRender(RenderGameOverlayEvent.Text event) {
-        if (mc.thePlayer == null || mc.gameSettings.showDebugInfo) return;
+        if (!hud || mc.thePlayer == null || mc.gameSettings.showDebugInfo) return;
 
         mc.fontRendererObj.drawStringWithShadow(angleText, hudX, hudY, 0xFFFFFF);
         mc.fontRendererObj.drawStringWithShadow(speedText, hudX, hudY + 10, 0xFFFFFF);
